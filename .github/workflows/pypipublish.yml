@@ -1,12 +1,18 @@
 name: Publish Python
 
 on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Dry-run without publishing'
+        type: boolean
+        default: false
   release:
     types: [published]
 
 permissions:
   contents: read
-  
+
 jobs:
   tests:
     name: run tests
@@ -15,10 +21,14 @@ jobs:
     name: Build and publish Python 🐍 distributions 📦 to TestPyPI
     needs: [tests]
     runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - name: Set up Python 3.10
+      - name: Set up Python 3.14
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.14"
@@ -37,12 +47,50 @@ jobs:
           --wheel
           --outdir dist/
           .
+      # The publishing action handles OIDC itself, but cannot authenticate without uploading.
+      # For dry-runs only, exchange an OIDC token using the flow documented by PyPI:
+      # https://docs.pypi.org/trusted-publishers/using-a-publisher/#the-manual-way
+      - name: Verify PyPI Trusted Publishing authentication (dry-run)
+        if: ${{ inputs['dry-run'] }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=pypi",
+              headers={
+                  "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+              },
+          )
+          with urlopen(request, timeout=30) as response:
+              oidc_token = json.load(response)["value"]
+          if not isinstance(oidc_token, str) or not oidc_token:
+              raise RuntimeError("GitHub did not return an OIDC token")
+          print(f"::add-mask::{oidc_token}")
+
+          request = Request(
+              "https://pypi.org/_/oidc/mint-token",
+              data=json.dumps({"token": oidc_token}).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urlopen(request, timeout=30) as response:
+              api_token = json.load(response)["token"]
+          if not isinstance(api_token, str) or not api_token:
+              raise RuntimeError("PyPI did not return an API token")
+          print(f"::add-mask::{api_token}")
+          PY
+
       # - name: Publish distribution 📦 to Test PyPI
       #   uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
       #   with:
       #     password: ${{ secrets.PYPI_TEST_KEY }}
       #     repository-url: https://test.pypi.org/legacy/
       - name: Publish distribution 📦 to PyPI
+        if: ${{ !inputs['dry-run'] }}
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # v1.14.0
-        with:
-          password: ${{ secrets.PYPI_KEY }}
+
+      - name: Dry run (skip publishing)
+        if: ${{ inputs['dry-run'] }}
+        run: echo "Dry run completed. Tests, build, and PyPI OIDC authentication succeeded. No package was published." >> "$GITHUB_STEP_SUMMARY"
