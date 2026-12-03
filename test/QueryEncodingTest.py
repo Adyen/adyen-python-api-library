@@ -13,11 +13,20 @@ class TestQueryEncoding(unittest.TestCase):
             "filter[key]&name": "x=y?z/1",
             "empty": "",
             "pageNumber": 0,
+            "category": ["one two", "a+b"],
         }
         encoded = get_query(parameters)
+        self.assertIn("reference=Invoice%20A%26B%20%2B%2010%25%20%23caf%C3%A9", encoded)
+        self.assertIn("category=one%20two&category=a%2Bb", encoded)
         self.assertEqual(
             parse_qs(urlsplit("https://example.test/" + encoded).query, keep_blank_values=True),
-            {key: [str(value)] for key, value in parameters.items()},
+            {
+                "reference": ["Invoice A&B + 10% #café"],
+                "filter[key]&name": ["x=y?z/1"],
+                "empty": [""],
+                "pageNumber": ["0"],
+                "category": ["one two", "a+b"],
+            },
         )
         self.assertEqual(urlsplit("https://example.test/" + encoded).fragment, "")
 

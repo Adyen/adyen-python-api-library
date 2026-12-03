@@ -3,7 +3,7 @@ import binascii
 import copy
 import hashlib
 import hmac
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 
 # generates HMAC signature for the NotificationRequest object
@@ -95,4 +95,4 @@ def is_valid_hmac_payload(hmac_signature, hmac_key, payload):
 
 
 def get_query(query_parameters):
-    return "?" + urlencode(query_parameters)
+    return "?" + urlencode(query_parameters, doseq=True, quote_via=quote)
