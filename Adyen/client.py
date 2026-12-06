@@ -3,6 +3,7 @@ from __future__ import annotations
 import json as json_lib
 import re
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from . import settings, util
 from .exceptions import (
@@ -151,36 +152,31 @@ class AdyenClient:
             raise AdyenEndpointInvalidFormat(error_string)
         return self.live_endpoint_prefix
 
-    def _determine_api_url(self, platform, endpoint):
+    def _determine_api_url(self, platform: str, endpoint: str) -> str:
+        parsed = urlsplit(endpoint)
+        netloc = parsed.netloc
+        path = parsed.path
+
         if platform == "test":
-            # Replace live with test in base url is configured with live url by default
-            return endpoint.replace("-live", "-test")
+            # Normalize host only if a service base URL defaults to live
+            if "-live" in netloc:
+                netloc = netloc.replace("-live", "-test", 1)
+            return urlunsplit((parsed.scheme, netloc, path, parsed.query, parsed.fragment))
 
-        if "pal-" in endpoint:
+        if netloc == "pal-test.adyen.com":
             live_endpoint_prefix = self._require_live_endpoint_prefix()
-            endpoint = endpoint.replace(
-                "https://pal-test.adyen.com/pal/servlet/",
-                f"https://{live_endpoint_prefix}-pal-live.adyenpayments.com/pal/servlet/",
-            )
-        elif "checkout-" in endpoint:
+            netloc = f"{live_endpoint_prefix}-pal-live.adyenpayments.com"
+        elif netloc == "checkout-test.adyen.com":
             live_endpoint_prefix = self._require_live_endpoint_prefix()
+            netloc = f"{live_endpoint_prefix}-checkout-live.adyenpayments.com"
+            if not path.startswith("/checkout/"):
+                path = f"/checkout{path}"
+        elif netloc == "test.adyen.com" and path.startswith("/authe/api"):
+            netloc = "authe-live.adyen.com"
+        elif "-test" in netloc:
+            netloc = netloc.replace("-test", "-live", 1)
 
-            if "possdk" in endpoint:
-                endpoint = endpoint.replace(
-                    "https://checkout-test.adyen.com/",
-                    f"https://{live_endpoint_prefix}-checkout-live.adyenpayments.com/",
-                )
-            else:
-                endpoint = endpoint.replace(
-                    "https://checkout-test.adyen.com/",
-                    f"https://{live_endpoint_prefix}-checkout-live.adyenpayments.com/checkout/",
-                )
-        elif "authe/api" in endpoint:
-            endpoint = endpoint.replace("https://test.adyen.com", "https://authe-live.adyen.com")
-
-        endpoint = endpoint.replace("-test", "-live")
-
-        return endpoint
+        return urlunsplit((parsed.scheme, netloc, path, parsed.query, parsed.fragment))
 
     def _review_payout_username(self, **kwargs):
         if "username" in kwargs:
