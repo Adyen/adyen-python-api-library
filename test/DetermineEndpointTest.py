@@ -186,3 +186,23 @@ class TestDetermineUrl(unittest.TestCase):
             "live",
             self.recurring_url + "RECURRING_DETAILS",
         )
+
+    def test_live_url_does_not_mutate_path_containing_test_or_pal(self):
+        self.client.live_endpoint_prefix = None
+        url = self.adyen.client._determine_api_url(
+            "live", self.management_url + "/companies/pal-test-co/users"
+        )
+        self.assertEqual(
+            url,
+            "https://management-live.adyen.com/v3/companies/pal-test-co/users",
+        )
+
+    def test_test_url_does_not_mutate_path_containing_live(self):
+        self.client.live_endpoint_prefix = None
+        url = self.adyen.client._determine_api_url(
+            "test", "https://management-live.adyen.com/v1/companies/acme-live-co/users"
+        )
+        self.assertEqual(
+            url,
+            "https://management-test.adyen.com/v1/companies/acme-live-co/users",
+        )
