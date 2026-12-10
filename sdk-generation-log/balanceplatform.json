@@ -1,8 +1,8 @@
 {
   "service": "balanceplatform",
   "project": "python",
-  "generatedAt": "2026-09-10T20:56:09Z",
-  "openapiCommitSha": "c4e0d44cf6c0f3dcdff65be8e250fdbfa9da1076",
-  "automationCommitSha": "d34376385296d6c542a454096b5081b467e00415",
-  "libraryCommitSha": "b6f49792b79c23e2674b35c04dd045aa07daf599"
+  "generatedAt": "2026-12-10T17:35:12Z",
+  "openapiCommitSha": "a9cc3748db7d9a540357730425bf584a45cf6019",
+  "automationCommitSha": "ae7e57613c3a29391a4adb4ff02e9ddda4611b16",
+  "libraryCommitSha": "75114a7b180d77939959fc8a8009784e95a88523"
 }
