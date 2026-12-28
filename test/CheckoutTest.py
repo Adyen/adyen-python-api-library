@@ -1,6 +1,7 @@
 import unittest
 
 import Adyen
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 from Adyen import settings
 
 try:
@@ -579,7 +580,7 @@ class TestCheckout(unittest.TestCase):
 
     def test_base_url_test_environment(self):
         url = self.adyen.client._determine_api_url("test", self.baseUrl)
-        self.assertEqual(url, self.baseUrl)
+        self.assertEqual(self.baseUrl, url)
         self.assertTrue(url.startswith("https://checkout-test.adyen.com/"))
 
     def test_base_url_live_environment(self):
@@ -588,16 +589,15 @@ class TestCheckout(unittest.TestCase):
             checkout_version = self.baseUrl.split("/")[-1]
             url = self.adyen.client._determine_api_url("live", self.baseUrl)
             self.assertEqual(
-                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-checkout-live.adyenpayments.com"
                 f"/checkout/{checkout_version}",
+                url,
             )
         finally:
             self.adyen.client.live_endpoint_prefix = None
 
     def test_base_url_live_environment_no_prefix_raises(self):
         self.adyen.client.live_endpoint_prefix = None
-        from Adyen.exceptions import AdyenEndpointInvalidFormat
         self.assertRaises(
             AdyenEndpointInvalidFormat,
             self.adyen.client._determine_api_url,

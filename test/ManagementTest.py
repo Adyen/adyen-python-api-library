@@ -186,9 +186,13 @@ class TestManagement(unittest.TestCase):
 
     def test_base_url_test_environment(self):
         url = self.adyen.client._determine_api_url("test", self.management_url)
-        self.assertEqual(url, self.management_url)
+        self.assertEqual(self.management_url, url)
         self.assertTrue(url.startswith("https://management-test.adyen.com/"))
 
     def test_base_url_live_environment(self):
         url = self.adyen.client._determine_api_url("live", self.management_url)
-        self.assertTrue(url.startswith("https://management-live.adyen.com/"))
+        expected = self.management_url.replace(
+            "https://management-test.adyen.com/",
+            "https://management-live.adyen.com/",
+        )
+        self.assertEqual(expected, url)

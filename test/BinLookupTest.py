@@ -1,6 +1,7 @@
 import unittest
 
 import Adyen
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 from Adyen import settings
 
 try:
@@ -81,7 +82,7 @@ class TestBinLookup(unittest.TestCase):
     def test_base_url_test_environment(self):
         binlookup_url = self.ady.binlookup.bin_lookup_api.baseUrl
         url = self.ady.client._determine_api_url("test", binlookup_url)
-        self.assertEqual(url, binlookup_url)
+        self.assertEqual(binlookup_url, url)
         self.assertTrue(url.startswith("https://pal-test.adyen.com/pal/servlet/BinLookup/"))
 
     def test_base_url_live_environment(self):
@@ -91,9 +92,9 @@ class TestBinLookup(unittest.TestCase):
             binlookup_version = binlookup_url.split("/")[-1]
             url = self.ady.client._determine_api_url("live", binlookup_url)
             self.assertEqual(
-                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-pal-live.adyenpayments.com"
                 f"/pal/servlet/BinLookup/{binlookup_version}",
+                url,
             )
         finally:
             self.ady.client.live_endpoint_prefix = None
@@ -101,14 +102,12 @@ class TestBinLookup(unittest.TestCase):
     def test_base_url_live_environment_no_prefix_raises(self):
         self.ady.client.live_endpoint_prefix = None
         binlookup_url = self.ady.binlookup.bin_lookup_api.baseUrl
-        from Adyen.exceptions import AdyenEndpointInvalidFormat
         self.assertRaises(
             AdyenEndpointInvalidFormat,
             self.ady.client._determine_api_url,
             "live",
             binlookup_url,
         )
-
 
 
 TestBinLookup.client.http_force = "requests"

@@ -1,6 +1,7 @@
 import unittest
 
 import Adyen
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 from Adyen import settings
 
 try:
@@ -30,7 +31,7 @@ class TestPosMobile(unittest.TestCase):
     def test_base_url_test_environment(self):
         pos_mobile_url = self.adyen.posMobile.pos_mobile_api.baseUrl
         url = self.adyen.client._determine_api_url("test", pos_mobile_url)
-        self.assertEqual(url, pos_mobile_url)
+        self.assertEqual(pos_mobile_url, url)
         self.assertTrue(url.startswith("https://checkout-test.adyen.com/checkout/possdk/"))
 
     def test_base_url_live_environment(self):
@@ -40,9 +41,9 @@ class TestPosMobile(unittest.TestCase):
             pos_mobile_version = pos_mobile_url.split("/")[-1]
             url = self.adyen.client._determine_api_url("live", pos_mobile_url)
             self.assertEqual(
-                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-checkout-live.adyenpayments.com"
                 f"/checkout/possdk/{pos_mobile_version}",
+                url,
             )
         finally:
             self.adyen.client.live_endpoint_prefix = None
@@ -50,7 +51,6 @@ class TestPosMobile(unittest.TestCase):
     def test_base_url_live_environment_no_prefix_raises(self):
         self.adyen.client.live_endpoint_prefix = None
         pos_mobile_url = self.adyen.posMobile.pos_mobile_api.baseUrl
-        from Adyen.exceptions import AdyenEndpointInvalidFormat
         self.assertRaises(
             AdyenEndpointInvalidFormat,
             self.adyen.client._determine_api_url,

@@ -250,13 +250,16 @@ class TestTerminal(unittest.TestCase):
 
     def test_base_url_test_environment(self):
         url = self.adyen.client._determine_api_url("test", self.terminal_url)
-        self.assertEqual(url, self.terminal_url)
+        self.assertEqual(self.terminal_url, url)
         self.assertTrue(url.startswith("https://postfmapi-test.adyen.com/"))
 
     def test_base_url_live_environment(self):
         url = self.adyen.client._determine_api_url("live", self.terminal_url)
-        self.assertTrue(url.startswith("https://postfmapi-live.adyen.com/"))
-
+        expected = self.terminal_url.replace(
+            "https://postfmapi-test.adyen.com/",
+            "https://postfmapi-live.adyen.com/",
+        )
+        self.assertEqual(expected, url)
 
 
 TestTerminal.client.http_force = "requests"

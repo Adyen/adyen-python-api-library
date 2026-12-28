@@ -1,6 +1,7 @@
 import unittest
 
 import Adyen
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 
 try:
     from BaseTest import BaseTest
@@ -175,7 +176,7 @@ class TestPayments(unittest.TestCase):
     def test_base_url_test_environment(self):
         payment_url = self.adyen.payment.payments_api.baseUrl
         url = self.adyen.client._determine_api_url("test", payment_url)
-        self.assertEqual(url, payment_url)
+        self.assertEqual(payment_url, url)
         self.assertTrue(url.startswith("https://pal-test.adyen.com/pal/servlet/Payment/"))
 
     def test_base_url_live_environment(self):
@@ -185,9 +186,9 @@ class TestPayments(unittest.TestCase):
             payment_version = payment_url.split("/")[-1]
             url = self.adyen.client._determine_api_url("live", payment_url)
             self.assertEqual(
-                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-pal-live.adyenpayments.com"
                 f"/pal/servlet/Payment/{payment_version}",
+                url,
             )
         finally:
             self.adyen.client.live_endpoint_prefix = None
@@ -195,14 +196,12 @@ class TestPayments(unittest.TestCase):
     def test_base_url_live_environment_no_prefix_raises(self):
         self.adyen.client.live_endpoint_prefix = None
         payment_url = self.adyen.payment.payments_api.baseUrl
-        from Adyen.exceptions import AdyenEndpointInvalidFormat
         self.assertRaises(
             AdyenEndpointInvalidFormat,
             self.adyen.client._determine_api_url,
             "live",
             payment_url,
         )
-
 
 
 class TestPaymentsWithXapiKey(unittest.TestCase):
@@ -372,7 +371,7 @@ class TestPaymentsWithXapiKey(unittest.TestCase):
     def test_base_url_test_environment(self):
         payment_url = self.adyen.payment.payments_api.baseUrl
         url = self.adyen.client._determine_api_url("test", payment_url)
-        self.assertEqual(url, payment_url)
+        self.assertEqual(payment_url, url)
         self.assertTrue(url.startswith("https://pal-test.adyen.com/pal/servlet/Payment/"))
 
     def test_base_url_live_environment(self):
@@ -382,9 +381,9 @@ class TestPaymentsWithXapiKey(unittest.TestCase):
             payment_version = payment_url.split("/")[-1]
             url = self.adyen.client._determine_api_url("live", payment_url)
             self.assertEqual(
-                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-pal-live.adyenpayments.com"
                 f"/pal/servlet/Payment/{payment_version}",
+                url,
             )
         finally:
             self.adyen.client.live_endpoint_prefix = None
@@ -392,7 +391,6 @@ class TestPaymentsWithXapiKey(unittest.TestCase):
     def test_base_url_live_environment_no_prefix_raises(self):
         self.adyen.client.live_endpoint_prefix = None
         payment_url = self.adyen.payment.payments_api.baseUrl
-        from Adyen.exceptions import AdyenEndpointInvalidFormat
         self.assertRaises(
             AdyenEndpointInvalidFormat,
             self.adyen.client._determine_api_url,
