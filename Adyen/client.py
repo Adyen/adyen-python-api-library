@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json as json_lib
-import re
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from . import settings, util
 from .exceptions import (
@@ -322,9 +322,21 @@ class AdyenClient:
             "capital": self.api_capital_version,
         }
 
-        new_version = f"v{version_lookup[service]}"
-        endpoint = re.sub(r"\.com/v\d{1,2}", f".com/{new_version}", endpoint)
-        return endpoint
+        version = version_lookup.get(service)
+        if version is None:
+            return endpoint
+        new_version = f"v{version}"
+        parts = urlsplit(endpoint)
+        segments = parts.path.split("/")
+        updated_segments = [
+            new_version
+            if len(seg) > 1 and seg[0] == "v" and seg[1:].isascii() and seg[1:].isdigit()
+            else seg
+            for seg in segments
+        ]
+        if updated_segments == segments:
+            return endpoint
+        return urlunsplit(parts._replace(path="/".join(updated_segments)))
 
     def call_adyen_api(
         self, request_data, service, method, endpoint, idempotency_key=None, **kwargs

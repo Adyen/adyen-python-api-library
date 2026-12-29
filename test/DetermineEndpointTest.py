@@ -186,3 +186,67 @@ class TestDetermineUrl(unittest.TestCase):
             "live",
             self.recurring_url + "RECURRING_DETAILS",
         )
+
+    def test_set_url_version(self):
+        self.client.api_payment_version = 99
+        self.client.api_checkout_version = 88
+        self.client.api_recurring_version = 77
+        self.client.api_bin_lookup_version = 66
+        try:
+            payments_url = self.client._set_url_version("payments", self.payment_url)
+            checkout_url = self.client._set_url_version("checkout", self.checkout_url)
+            recurring_url = self.client._set_url_version("recurring", self.recurring_url)
+            binlookup_url = self.client._set_url_version("binlookup", self.binlookup_url)
+
+            self.assertTrue(payments_url.endswith("/v99"))
+            self.assertTrue(checkout_url.endswith("/v88"))
+            self.assertTrue(recurring_url.endswith("/v77"))
+            self.assertTrue(binlookup_url.endswith("/v66"))
+        finally:
+            # Cleanup
+            self.client.api_payment_version = None
+            self.client.api_checkout_version = None
+            self.client.api_recurring_version = None
+            self.client.api_bin_lookup_version = None
+
+    def test_set_url_version_none_does_not_modify_url(self):
+        # Ensure version overrides are cleared
+        self.client.api_payment_version = None
+        self.client.api_checkout_version = None
+
+        payments_url = self.client._set_url_version("payments", self.payment_url)
+        checkout_url = self.client._set_url_version("checkout", self.checkout_url)
+
+        # URL should remain unchanged when version override is None
+        self.assertEqual(payments_url, self.payment_url)
+        self.assertEqual(checkout_url, self.checkout_url)
+
+    def test_set_url_version_edge_cases(self):
+        self.client.api_payment_version = 99
+        self.client.api_checkout_version = 88
+        try:
+            self.assertEqual(
+                "https://checkout-test.adyen.com/v88/payments?foo=bar",
+                self.client._set_url_version(
+                    "checkout", "https://checkout-test.adyen.com/v71/payments?foo=bar"
+                ),
+            )
+            self.assertEqual(
+                "https://pal-test.adyen.com/pal/servlet/Payment/v99/",
+                self.client._set_url_version(
+                    "payments", "https://pal-test.adyen.com/pal/servlet/Payment/v68/"
+                ),
+            )
+            self.assertEqual(
+                "https://checkout-test.adyen.com/v71-beta/payments",
+                self.client._set_url_version(
+                    "checkout", "https://checkout-test.adyen.com/v71-beta/payments"
+                ),
+            )
+            self.assertEqual(
+                "https://v2.adyen.com/payments",
+                self.client._set_url_version("payments", "https://v2.adyen.com/payments"),
+            )
+        finally:
+            self.client.api_payment_version = None
+            self.client.api_checkout_version = None
