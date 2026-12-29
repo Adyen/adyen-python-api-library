@@ -2,6 +2,7 @@ import unittest
 
 import Adyen
 from Adyen import settings
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 
 try:
     from BaseTest import BaseTest
@@ -26,3 +27,33 @@ class TestPosMobile(unittest.TestCase):
         result = self.adyen.posMobile.pos_mobile_api.create_communication_session(request)
         self.assertEqual("CS00000000000000000000001", result.message["id"])
         self.assertEqual("session_data_example", result.message["sessionData"])
+
+    def test_base_url_test_environment(self):
+        pos_mobile_url = self.adyen.posMobile.pos_mobile_api.baseUrl
+        url = self.adyen.client._determine_api_url("test", pos_mobile_url)
+        self.assertEqual(pos_mobile_url, url)
+        self.assertTrue(url.startswith("https://checkout-test.adyen.com/checkout/possdk/"))
+
+    def test_base_url_live_environment(self):
+        self.adyen.client.live_endpoint_prefix = "1797a841fbb37ca7-AdyenDemo"
+        try:
+            pos_mobile_url = self.adyen.posMobile.pos_mobile_api.baseUrl
+            pos_mobile_version = pos_mobile_url.split("/")[-1]
+            url = self.adyen.client._determine_api_url("live", pos_mobile_url)
+            self.assertEqual(
+                f"https://1797a841fbb37ca7-AdyenDemo-checkout-live.adyenpayments.com"
+                f"/checkout/possdk/{pos_mobile_version}",
+                url,
+            )
+        finally:
+            self.adyen.client.live_endpoint_prefix = None
+
+    def test_base_url_live_environment_no_prefix_raises(self):
+        self.adyen.client.live_endpoint_prefix = None
+        pos_mobile_url = self.adyen.posMobile.pos_mobile_api.baseUrl
+        self.assertRaises(
+            AdyenEndpointInvalidFormat,
+            self.adyen.client._determine_api_url,
+            "live",
+            pos_mobile_url,
+        )

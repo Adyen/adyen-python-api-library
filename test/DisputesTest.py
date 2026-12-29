@@ -175,3 +175,16 @@ class TestDisputes(unittest.TestCase):
             json=request,
             xapikey="YourXapikey",
         )
+
+    def test_base_url_test_environment(self):
+        url = self.adyen.client._determine_api_url("test", self.disputes_url)
+        self.assertEqual(self.disputes_url, url)
+        self.assertTrue(url.startswith("https://ca-test.adyen.com/ca/services/DisputeService/"))
+
+    def test_base_url_live_environment(self):
+        url = self.adyen.client._determine_api_url("live", self.disputes_url)
+        expected = self.disputes_url.replace(
+            "https://ca-test.adyen.com/ca/services/DisputeService/",
+            "https://ca-live.adyen.com/ca/services/DisputeService/",
+        )
+        self.assertEqual(expected, url)

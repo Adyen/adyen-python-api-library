@@ -41,3 +41,18 @@ class TestCheckout(unittest.TestCase):
             json=request,
         )
         self.assertEqual("SUCCESS", result.message["result"])
+
+    def test_base_url_test_environment(self):
+        url = self.adyen.client._determine_api_url("test", self.data_protection_url)
+        self.assertEqual(self.data_protection_url, url)
+        self.assertTrue(
+            url.startswith("https://ca-test.adyen.com/ca/services/DataProtectionService/")
+        )
+
+    def test_base_url_live_environment(self):
+        url = self.adyen.client._determine_api_url("live", self.data_protection_url)
+        expected = self.data_protection_url.replace(
+            "https://ca-test.adyen.com/ca/services/DataProtectionService/",
+            "https://ca-live.adyen.com/ca/services/DataProtectionService/",
+        )
+        self.assertEqual(expected, url)

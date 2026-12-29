@@ -2,6 +2,7 @@ import unittest
 
 import Adyen
 from Adyen import settings
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 
 try:
     from BaseTest import BaseTest
@@ -307,6 +308,33 @@ class TestThirdPartyPayout(unittest.TestCase):
         self.assertIsNotNone(result.message["pspReference"])
         expected = "[payout-submit-received]"
         self.assertEqual(expected, result.message["resultCode"])
+
+    def test_base_url_test_environment(self):
+        url = self.adyen.client._determine_api_url("test", self.payout_url)
+        self.assertEqual(self.payout_url, url)
+        self.assertTrue(url.startswith("https://pal-test.adyen.com/pal/servlet/Payout/"))
+
+    def test_base_url_live_environment(self):
+        self.adyen.client.live_endpoint_prefix = "1797a841fbb37ca7-AdyenDemo"
+        try:
+            payout_version = self.payout_url.split("/")[-1]
+            url = self.adyen.client._determine_api_url("live", self.payout_url)
+            self.assertEqual(
+                f"https://1797a841fbb37ca7-AdyenDemo-pal-live.adyenpayments.com"
+                f"/pal/servlet/Payout/{payout_version}",
+                url,
+            )
+        finally:
+            self.adyen.client.live_endpoint_prefix = None
+
+    def test_base_url_live_environment_no_prefix_raises(self):
+        self.adyen.client.live_endpoint_prefix = None
+        self.assertRaises(
+            AdyenEndpointInvalidFormat,
+            self.adyen.client._determine_api_url,
+            "live",
+            self.payout_url,
+        )
 
 
 TestThirdPartyPayout.client.http_force = "requests"
