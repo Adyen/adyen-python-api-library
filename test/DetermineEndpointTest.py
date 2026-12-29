@@ -221,3 +221,32 @@ class TestDetermineUrl(unittest.TestCase):
         self.assertEqual(payments_url, self.payment_url)
         self.assertEqual(checkout_url, self.checkout_url)
 
+    def test_set_url_version_edge_cases(self):
+        self.client.api_payment_version = 99
+        self.client.api_checkout_version = 88
+        try:
+            self.assertEqual(
+                "https://checkout-test.adyen.com/v88/payments?foo=bar",
+                self.client._set_url_version(
+                    "checkout", "https://checkout-test.adyen.com/v71/payments?foo=bar"
+                ),
+            )
+            self.assertEqual(
+                "https://pal-test.adyen.com/pal/servlet/Payment/v99/",
+                self.client._set_url_version(
+                    "payments", "https://pal-test.adyen.com/pal/servlet/Payment/v68/"
+                ),
+            )
+            self.assertEqual(
+                "https://checkout-test.adyen.com/v71-beta/payments",
+                self.client._set_url_version(
+                    "checkout", "https://checkout-test.adyen.com/v71-beta/payments"
+                ),
+            )
+            self.assertEqual(
+                "https://v2.adyen.com/payments",
+                self.client._set_url_version("payments", "https://v2.adyen.com/payments"),
+            )
+        finally:
+            self.client.api_payment_version = None
+            self.client.api_checkout_version = None
