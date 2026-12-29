@@ -1,8 +1,8 @@
 import unittest
 
 import Adyen
-from Adyen.exceptions import AdyenEndpointInvalidFormat
 from Adyen import settings
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 
 try:
     from BaseTest import BaseTest

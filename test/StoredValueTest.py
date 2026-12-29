@@ -1,8 +1,8 @@
 import unittest
 
 import Adyen
-from Adyen.exceptions import AdyenEndpointInvalidFormat
 from Adyen import settings
+from Adyen.exceptions import AdyenEndpointInvalidFormat
 
 try:
     from BaseTest import BaseTest
@@ -196,9 +196,9 @@ class TestManagement(unittest.TestCase):
             stored_value_version = self.stored_value_url.split("/")[-1]
             url = self.adyen.client._determine_api_url("live", self.stored_value_url)
             self.assertEqual(
+                url,
                 f"https://1797a841fbb37ca7-AdyenDemo-pal-live.adyenpayments.com"
                 f"/pal/servlet/StoredValue/{stored_value_version}",
-                url,
             )
         finally:
             self.adyen.client.live_endpoint_prefix = None
