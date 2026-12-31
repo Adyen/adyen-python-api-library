@@ -10,10 +10,60 @@ except ImportError:
 
 import base64
 import json as json_lib
+import re
 from io import BytesIO
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from uuid import uuid4
+
+
+def encode_multipart(fields, files):
+    boundary = uuid4().hex
+    body = BytesIO()
+
+    def add_part(name, payload, extra=""):
+        name = _escape_parameter(name)
+        body.write(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"{extra}\r\n\r\n'.encode()
+        )
+        body.write(payload)
+        body.write(b"\r\n")
+
+    for name, value in fields.items():
+        if value is not None:
+            text = value if isinstance(value, str) else json_lib.dumps(value)
+            add_part(name, text.encode())
+    for name, value in files.items():
+        if value is None:
+            continue
+        try:
+            filename, stream, content_type = value
+        except (TypeError, ValueError):
+            raise ValueError(
+                "Pass a file as (filename, binary stream, content type); content type may be None."
+            ) from None
+        if not filename or not filename.strip():
+            raise ValueError("A filename is required when a file is supplied.")
+        content_type = content_type or "application/octet-stream"
+        if not re.fullmatch(r"[\w!#$%&'*+.^`|~-]+/[\w!#$%&'*+.^`|~-]+", content_type, re.ASCII):
+            raise ValueError("Invalid file content type.")
+        extra = f'; filename="{_escape_parameter(filename)}"\r\nContent-Type: {content_type}'
+        add_part(name, stream.read(), extra)
+    body.write(f"--{boundary}--\r\n".encode())
+    return body.getvalue(), f"multipart/form-data; boundary={boundary}"
+
+
+def _escape_parameter(value):
+    return value.replace("\r", "%0D").replace("\n", "%0A").replace('"', "%22")
+
+
+def _request_body(json, data):
+    if json:
+        return json_lib.dumps(json).encode()
+    if isinstance(data, bytes):
+        return data
+    return urlencode(data).encode()
 
 
 class HTTPClient:
@@ -100,7 +150,7 @@ class HTTPClient:
             raw_store = json
 
             # Set the request body.
-            raw_request = json_lib.dumps(json) if json else urlencode(data)
+            raw_request = _request_body(json, data)
             curl.setopt(curl.POSTFIELDS, raw_request)
             # Needed here as POSTFIELDS sets the method to POST
             curl.setopt(curl.CUSTOMREQUEST, method)
@@ -218,8 +268,7 @@ class HTTPClient:
         if method == "POST" or method == "PATCH":
             # Store regular dict to return later:
             raw_store = json
-            raw_request = json_lib.dumps(json) if json else urlencode(data)
-            url_request = Request(url, data=raw_request.encode("utf8"), method=method)
+            url_request = Request(url, data=_request_body(json, data), method=method)
             raw_request = raw_store
             if json:
                 url_request.add_header("Content-Type", "application/json")

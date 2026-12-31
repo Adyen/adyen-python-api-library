@@ -15,7 +15,7 @@ from .exceptions import (
     AdyenEndpointInvalidFormat,
     AdyenInvalidRequestError,
 )
-from .httpclient import HTTPClient
+from .httpclient import HTTPClient, encode_multipart
 
 
 class AdyenResult:
@@ -106,6 +106,7 @@ class AdyenClient:
         api_disputes_version: str | int | None = None,
         api_session_authentication_version: str | int | None = None,
         api_capital_version: str | int | None = None,
+        api_document_collector_version: str | int | None = None,
     ) -> None:
         self.username = username
         self.password = password
@@ -141,6 +142,7 @@ class AdyenClient:
         self.api_disputes_version = api_disputes_version
         self.api_session_authentication_version = api_session_authentication_version
         self.api_capital_version = api_capital_version
+        self.api_document_collector_version = api_document_collector_version
 
     def _require_live_endpoint_prefix(self):
         if self.live_endpoint_prefix is None:
@@ -320,6 +322,7 @@ class AdyenClient:
             "disputes": self.api_disputes_version,
             "sessionAuthentication": self.api_session_authentication_version,
             "capital": self.api_capital_version,
+            "documentCollector": self.api_document_collector_version,
         }
 
         if not version_lookup.get(service):
@@ -357,7 +360,6 @@ class AdyenClient:
         xapikey, username, password, kwargs = self._set_credentials(service, endpoint, **kwargs)
         # Set platform
         platform = self._set_platform(**kwargs)
-        message = request_data
         # Set version (if not default one)
         versions = [
             self.api_bin_lookup_version,
@@ -375,6 +377,7 @@ class AdyenClient:
             self.api_disputes_version,
             self.api_session_authentication_version,
             self.api_capital_version,
+            self.api_document_collector_version,
         ]
         if any(versions):
             endpoint = self._set_url_version(service, endpoint)
@@ -396,6 +399,12 @@ class AdyenClient:
             headers.update(kwargs["header_parameters"])
             kwargs.pop("header_parameters")
 
+        if "files" in kwargs:
+            kwargs["data"], headers["Content-Type"] = encode_multipart(
+                request_data, kwargs.pop("files")
+            )
+            request_data = None
+
         url = self._determine_api_url(platform, endpoint)
 
         if "query_parameters" in kwargs:
@@ -410,7 +419,7 @@ class AdyenClient:
             raw_response, raw_request, status_code, headers = self.http_client.request(
                 method,
                 url,
-                json=message,
+                json=request_data,
                 username=username,
                 password=password,
                 headers=headers,

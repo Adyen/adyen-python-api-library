@@ -1,0 +1,23 @@
+        {{#formParams}}
+        {{#required}}
+        if request.get("{{baseName}}") is None:
+            raise ValueError("{{baseName}} is required.")
+        {{/required}}
+        {{/formParams}}
+        fields = {
+        {{#formParams}}
+        {{^isFile}}
+            "{{baseName}}": request.get("{{baseName}}"),
+        {{/isFile}}
+        {{/formParams}}
+        }
+        files = {
+        {{#formParams}}
+        {{#isFile}}
+            "{{baseName}}": request.get("{{baseName}}"),
+        {{/isFile}}
+        {{/formParams}}
+        }
+        return self.client.call_adyen_api(
+            fields, self.service, method, endpoint, idempotency_key, files=files, **kwargs
+        )

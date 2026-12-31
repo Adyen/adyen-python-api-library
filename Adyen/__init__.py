@@ -30,6 +30,7 @@ from .services import (
     AdyenCheckoutApi,
     AdyenDataProtectionApi,
     AdyenDisputesApi,
+    AdyenDocumentCollectorApi,
     AdyenLegalEntityManagementApi,
     AdyenManagementApi,
     AdyenPaymentsApi,
@@ -60,6 +61,7 @@ class Adyen(AdyenBase):
         self.storedValue = AdyenStoredValueApi(client=self.client)
         self.balancePlatform = AdyenBalancePlatformApi(client=self.client)
         self.disputes = AdyenDisputesApi(client=self.client)
+        self.documentCollector = AdyenDocumentCollectorApi(client=self.client)
         self.sessionAuthentication = AdyenSessionAuthenticationApi(client=self.client)
         self.posMobile = AdyenPosMobileApi(client=self.client)
 
@@ -78,6 +80,7 @@ transfers = _base_adyen_obj.transfers
 storedValue = _base_adyen_obj.storedValue
 balancePlatform = _base_adyen_obj.balancePlatform
 disputes = _base_adyen_obj.disputes
+documentCollector = _base_adyen_obj.documentCollector
 sessionAuthentication = _base_adyen_obj.sessionAuthentication
 capital = _base_adyen_obj.capital
 posMobile = _base_adyen_obj.posMobile

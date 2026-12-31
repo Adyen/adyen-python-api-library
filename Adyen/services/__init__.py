@@ -5,6 +5,7 @@ from .capital import AdyenCapitalApi as AdyenCapitalApi
 from .checkout import AdyenCheckoutApi as AdyenCheckoutApi
 from .dataProtection import AdyenDataProtectionApi as AdyenDataProtectionApi
 from .disputes import AdyenDisputesApi as AdyenDisputesApi
+from .documentCollector import AdyenDocumentCollectorApi as AdyenDocumentCollectorApi
 from .legalEntityManagement import AdyenLegalEntityManagementApi as AdyenLegalEntityManagementApi
 from .management import AdyenManagementApi as AdyenManagementApi
 from .payments import AdyenPaymentsApi as AdyenPaymentsApi
