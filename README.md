@@ -250,6 +250,9 @@ env:
 The loader reads the file only when the environment variable is unset or blank.
 Invalid environment JSON fails the test rather than falling back to local credentials.
 
+Run `python -m unittest integration.DocumentCollectorTest` to upload the sample PDF to
+Adyen TEST. `make tests` runs offline and does not upload anything.
+
 ## Feedback
 
 We value your input! Help us enhance our API Libraries and improve the integration experience by providing your feedback. Please take a moment to fill out [our feedback form](https://forms.gle/A4EERrR6CWgKWe5r9) to share your thoughts, suggestions or ideas.
