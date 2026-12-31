@@ -21,6 +21,10 @@ class DocumentsApi(AdyenServiceBase):
         """
         endpoint = self.baseUrl + "/crossBorderInvoices"
         method = "POST"
+        from collections.abc import Mapping
+
+        if not isinstance(request, Mapping):
+            raise TypeError("request must be a dictionary or other mapping.")
         if request.get("context") is None:
             raise ValueError("context is required.")
         if request.get("file") is None:

@@ -1,9 +1,11 @@
 import unittest
+from collections import UserDict
 from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from io import BytesIO
+from io import BytesIO, StringIO
 from threading import Thread
+from unittest.mock import patch
 
 from Adyen import Adyen
 from Adyen.httpclient import encode_multipart, pycurl, requests
@@ -65,6 +67,29 @@ class DocumentCollectorTest(unittest.TestCase):
                 self.assertEqual(parts["file"].get_filename(), "TEST123.pdf")
                 self.assertEqual(parts["file"].get_content_type(), "application/pdf")
                 self.assertEqual(parts["file"].get_payload(decode=True), pdf)
+
+    def test_request_must_be_a_mapping(self):
+        api = Adyen(xapikey="test-key").documentCollector.documents_api
+        for request in (None, []):
+            with self.subTest(request=request), self.assertRaisesRegex(TypeError, "dictionary"):
+                api.upload_cross_border_invoice(request)
+
+        request = UserDict(
+            context="paCbInvoice", merchantAccount="Merchant", file=("x.pdf", BytesIO(), None)
+        )
+        with patch.object(api.client, "call_adyen_api") as call:
+            api.upload_cross_border_invoice(request)
+            call.assert_called_once()
+
+    def test_invalid_file_parts(self):
+        for file, error, message in (
+            ((1, BytesIO(), None), ValueError, "filename"),
+            (("x.pdf", "not a stream", None), ValueError, "binary stream"),
+            ("abc", ValueError, "binary stream"),
+            (("x.pdf", StringIO("text"), None), TypeError, "binary mode"),
+        ):
+            with self.subTest(file=file), self.assertRaisesRegex(error, message):
+                encode_multipart({}, {"file": file})
 
     def test_invalid_file(self):
         api = Adyen(xapikey="test-key").documentCollector.documents_api
