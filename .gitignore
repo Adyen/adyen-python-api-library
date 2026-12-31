@@ -8,6 +8,7 @@ venv/
 .coverage
 .vagrant/
 .env
+/integration/test-config.json
 test.py
 build/
 *.egg-info/

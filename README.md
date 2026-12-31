@@ -212,6 +212,23 @@ except Adyen.exceptions.AdyenError as error:
  
 For a closer look at how our Python library works, clone our [example integration](https://github.com/adyen-examples/adyen-python-online-payments). This includes commented code, highlighting key features and concepts, and examples of API calls that can be made using the library.
 
+### Integration test configuration
+
+For local use, copy `integration/test-config.example.json` to `integration/test-config.json`
+if it doesn't already exist. Git ignores the local file. Fill in `apiKey`, `merchantAccount`,
+and `pspReference` with non-blank strings for an existing Adyen TEST payment belonging to
+that merchant. The full .NET configuration also works.
+
+In GitHub Actions, pass the raw JSON from a secret to the test step:
+
+```yaml
+env:
+  ADYEN_API_LIBRARIES_INTEGRATION_TEST_CONFIG: ${{ secrets.ADYEN_API_LIBRARIES_INTEGRATION_TEST_CONFIG }}
+```
+
+The loader reads the file only when the environment variable is unset or blank.
+Invalid environment JSON fails the test rather than falling back to local credentials.
+
 ## Feedback
 
 We value your input! Help us enhance our API Libraries and improve the integration experience by providing your feedback. Please take a moment to fill out [our feedback form](https://forms.gle/A4EERrR6CWgKWe5r9) to share your thoughts, suggestions or ideas.
