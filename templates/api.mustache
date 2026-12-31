@@ -15,23 +15,34 @@ class {{classname}}(AdyenServiceBase):
 
 {{#operations}}
 {{#operation}}
-    def {{#lambda.snakecase}}{{#vendorExtensions.x-methodName}}{{.}}{{/vendorExtensions.x-methodName}}{{^vendorExtensions.x-methodName}}{{nickname}}{{/vendorExtensions.x-methodName}}{{/lambda.snakecase}}(self, {{#bodyParams}}request, {{/bodyParams}}{{#pathParams}}{{#lambda.camelcase}}{{paramName}}{{/lambda.camelcase}}, {{/pathParams}}idempotency_key=None, **kwargs):
+    def {{#lambda.snakecase}}{{#vendorExtensions.x-methodName}}{{.}}{{/vendorExtensions.x-methodName}}{{^vendorExtensions.x-methodName}}{{nickname}}{{/vendorExtensions.x-methodName}}{{/lambda.snakecase}}(self, {{#isMultipart}}request, {{/isMultipart}}{{#bodyParams}}request, {{/bodyParams}}{{#pathParams}}{{#lambda.camelcase}}{{paramName}}{{/lambda.camelcase}}, {{/pathParams}}idempotency_key=None, **kwargs):
         """
         {{{summary}}}{{^summary}}{{operationId}}{{/summary}}
+        {{#isMultipart}}
+
+        Pass form fields in a dictionary and files as (filename, binary stream, content type).
+        {{/isMultipart}}
         {{#isDeprecated}}
 
         Deprecated {{#vendorExtensions.x-deprecatedInVersion}}since {{#appName}}{{{.}}}{{/appName}} v{{.}}{{/vendorExtensions.x-deprecatedInVersion}}{{#vendorExtensions.x-deprecatedMessage}}
         {{{.}}}{{/vendorExtensions.x-deprecatedMessage}}
         {{/isDeprecated}}
         """
-        endpoint = self.baseUrl + f"{{{path}}}"
+        endpoint = self.baseUrl + {{#hasPathParams}}f{{/hasPathParams}}"{{{path}}}"
         method = "{{httpMethod}}"
+    {{#isMultipart}}
+{{>api-multipart}}
+    {{/isMultipart}}
+    {{^isMultipart}}
     {{#bodyParams}}
         return self.client.call_adyen_api(request, self.service, method, endpoint, idempotency_key, **kwargs)
     {{/bodyParams}}
     {{^bodyParams}}
         return self.client.call_adyen_api(None, self.service, method, endpoint, idempotency_key, **kwargs)
     {{/bodyParams}}
+    {{/isMultipart}}
+{{^-last}}
 
+{{/-last}}
 {{/operation}}
 {{/operations}}

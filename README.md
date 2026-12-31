@@ -15,6 +15,7 @@ This is the officially supported Python library for using Adyen's APIs.
 | [Checkout API](https://docs.adyen.com/api-explorer/Checkout/72/overview)                          | Our latest integration for accepting online payments.                                                                                                                                                                                                                                                                                                                                                                                                                 | checkout              | **v72**           |
 | [Capital API](https://docs.adyen.com/api-explorer/capital/1/overview)                          | Provides endpoints for embedding Adyen Capital into your marketplace or platform.                                                                                                                                                                                                                                                                                                                                                                                                                 | capital              | **v1**            |
 | [Data Protection API](https://docs.adyen.com/development-resources/data-protection-api)           | Endpoint for requesting data erasure.                                                                                                                                                                                                                                                                                                                                                                                                                                 | dataProtection        | **v1**            |
+| Document Collector API | Upload cross-border invoices. | documentCollector | **v1** |
 | [Legal Entity Management API](https://docs.adyen.com/api-explorer/legalentity/4/overview)         | The Legal Entity Management API enables you to manage legal entities that contain information required for verification.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | legalEntityManagement | **v4**            |
 | [Management API](https://docs.adyen.com/api-explorer/Management/3/overview)                       | Configure and manage your Adyen company and merchant accounts, stores, and payment terminals.                                                                                                                                                                                                                                                                                                                                                                         | management            | **v3**            |
 | [Payments API](https://docs.adyen.com/api-explorer/Payment/68/overview)                           | Our classic integration for online payments.                                                                                                                                                                                                                                                                                                                                                                                                                          | payments              | **v68**           |
@@ -211,6 +212,26 @@ except Adyen.exceptions.AdyenError as error:
 ### Example integration
  
 For a closer look at how our Python library works, clone our [example integration](https://github.com/adyen-examples/adyen-python-online-payments). This includes commented code, highlighting key features and concepts, and examples of API calls that can be made using the library.
+
+### Upload a cross-border invoice
+
+Use the PSP reference of an existing payment as the PDF filename. Pass the file as
+`(filename, binary_stream, content_type)`. The library buffers the upload in memory
+and sets the multipart boundary.
+
+```python
+from uuid import uuid4
+
+with open("invoice.pdf", "rb") as invoice:
+    result = adyen.documentCollector.documents_api.upload_cross_border_invoice(
+        {
+            "context": "paCbInvoice",
+            "merchantAccount": merchant_account,
+            "file": (f"{psp_reference}.pdf", invoice, "application/pdf"),
+        },
+        idempotency_key=uuid4().hex,
+    )
+```
 
 ### Integration test configuration
 
