@@ -322,6 +322,8 @@ class AdyenClient:
             "capital": self.api_capital_version,
         }
 
+        if not version_lookup.get(service):
+            return endpoint
         new_version = f"v{version_lookup[service]}"
         endpoint = re.sub(r"\.com/v\d{1,2}", f".com/{new_version}", endpoint)
         return endpoint

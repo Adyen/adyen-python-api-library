@@ -158,6 +158,14 @@ class TestDetermineUrl(unittest.TestCase):
             url, f"https://balanceplatform-api-live.adyen.com/capital/{self.capital_version}"
         )
 
+    def test_url_version_override_leaves_other_services_unchanged(self):
+        client = Adyen.AdyenClient(api_checkout_version=71)
+        pos_mobile_url = AdyenPosMobileApi(client).pos_mobile_api.baseUrl
+        self.assertEqual(
+            client._set_url_version("management", self.management_url), self.management_url
+        )
+        self.assertEqual(client._set_url_version("posMobile", pos_mobile_url), pos_mobile_url)
+
     def test_recurring_api_base_url(self):
         self.assertTrue(
             self.recurring_url.startswith("https://pal-test.adyen.com/pal/servlet/Recurring/")
