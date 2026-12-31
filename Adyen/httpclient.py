@@ -43,13 +43,18 @@ def encode_multipart(fields, files):
             raise ValueError(
                 "Pass a file as (filename, binary stream, content type); content type may be None."
             ) from None
-        if not filename or not filename.strip():
+        if not isinstance(filename, str) or not filename.strip():
             raise ValueError("A filename is required when a file is supplied.")
+        if not callable(getattr(stream, "read", None)):
+            raise ValueError("The file must be a readable binary stream.")
         content_type = content_type or "application/octet-stream"
         if not re.fullmatch(r"[\w!#$%&'*+.^`|~-]+/[\w!#$%&'*+.^`|~-]+", content_type, re.ASCII):
             raise ValueError("Invalid file content type.")
         extra = f'; filename="{_escape_parameter(filename)}"\r\nContent-Type: {content_type}'
-        add_part(name, stream.read(), extra)
+        payload = stream.read()
+        if isinstance(payload, str):
+            raise TypeError(f"Open the file for '{name}' in binary mode ('rb').")
+        add_part(name, payload, extra)
     body.write(f"--{boundary}--\r\n".encode())
     return body.getvalue(), f"multipart/form-data; boundary={boundary}"
 
